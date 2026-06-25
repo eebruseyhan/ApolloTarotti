@@ -30,6 +30,18 @@ const register = async (req, res) => {
     });
   }
 
+  // Password complexity validation: at least 8 characters, 1 uppercase letter, 1 number
+  const hasUppercase = /[A-Z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  const isLongEnough = password.length >= 8;
+
+  if (!isLongEnough || !hasUppercase || !hasNumber) {
+    return res.status(400).json({
+      success: false,
+      message: 'Şifreniz en az 8 karakter uzunluğunda olmalı, en az 1 büyük harf ve 1 rakam içermelidir.',
+    });
+  }
+
   try {
     const formattedEmail = email.toLowerCase().trim();
 
@@ -213,6 +225,18 @@ const resetPassword = async (req, res) => {
     return res.status(400).json({
       success: false,
       message: 'Lütfen tüm alanları (token, id, password) doldurun.',
+    });
+  }
+
+  // Password complexity validation: at least 8 characters, 1 uppercase letter, 1 number
+  const hasUppercase = /[A-Z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  const isLongEnough = password.length >= 8;
+
+  if (!isLongEnough || !hasUppercase || !hasNumber) {
+    return res.status(400).json({
+      success: false,
+      message: 'Şifreniz en az 8 karakter uzunluğunda olmalı, en az 1 büyük harf ve 1 rakam içermelidir.',
     });
   }
 
