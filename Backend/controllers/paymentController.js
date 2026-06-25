@@ -241,15 +241,34 @@ const handleIyzicoCallback = async (req, res) => {
           resolve(res.redirect(`${frontendBaseUrl}/payment-cancel?tx=${conversationId}&error=${result ? result.errorMessage : 'PaymentFailed'}`));
         } else {
           // Success Callback
-          const txId = result.conversationId;
+          let payment = null;
+          let txId = result.conversationId || '';
 
           try {
-            // Find payment by transaction id
-            const payment = await prisma.payments.findUnique({
-              where: { transaction_id: txId },
-            });
+            // Find payment by basketId first, then by transaction_id
+            if (result.basketId && result.basketId.startsWith('BASKET_')) {
+              const paymentId = parseInt(result.basketId.replace('BASKET_', ''), 10);
+              if (!isNaN(paymentId)) {
+                payment = await prisma.payments.findUnique({
+                  where: { id: paymentId },
+                });
+              }
+            }
 
-            if (payment && payment.status !== 'success') {
+            if (!payment && txId) {
+              payment = await prisma.payments.findUnique({
+                where: { transaction_id: txId },
+              });
+            }
+
+            if (!payment) {
+              throw new Error('Payment record not found in database.');
+            }
+
+            // Ensure txId is set for redirects
+            txId = payment.transaction_id || txId;
+
+            if (payment.status !== 'success') {
               // Update payment to success & appointment to confirmed
               await prisma.$transaction([
                 prisma.payments.update({

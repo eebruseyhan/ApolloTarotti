@@ -57,7 +57,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSwitchView }) 
         </div>
 
         {/* Brand Header */}
-        <h1 className="brand-name">ARCANA</h1>
+        <h1 className="brand-name">ApolloTarotti</h1>
         <div className="brand-subtitle">Tarot Danışmanlık</div>
 
         <h2 className="welcome-title">ŞİFREMİ UNUTTUM</h2>
