@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import type { Category, SessionOption } from './Categories';
 
 export interface Appointment {
   id: number;
@@ -20,26 +21,20 @@ export interface Appointment {
   }[];
 }
 
-export interface Category {
-  id: number;
-  name: string;
-  base_price: string | number;
-  extra_question_price?: string | number | null;
-  max_extra_questions?: number | null;
-  requires_partner_info?: boolean | null;
-  tier_prices?: any;
-}
-
 interface AppointmentsProps {
   appointments: Appointment[];
   categories: Category[];
   loadingAppointments: boolean;
+  readAppointments: number[];
+  onMarkAsRead: (appointmentId: number) => void;
 }
 
 export const Appointments: React.FC<AppointmentsProps> = ({
   appointments,
   categories,
-  loadingAppointments
+  loadingAppointments,
+  readAppointments,
+  onMarkAsRead
 }) => {
   const [activeTab, setActiveTab] = useState<'active' | 'past'>('active');
   const [selectedReading, setSelectedReading] = useState<Appointment | null>(null);
@@ -55,9 +50,9 @@ export const Appointments: React.FC<AppointmentsProps> = ({
 
   const filteredAppointments = appointments.filter((app) => {
     if (activeTab === 'active') {
-      return app.status === 'pending' || app.status === 'confirmed';
+      return app.status === 'confirmed' || (app.status === 'completed' && !readAppointments.includes(app.id));
     } else {
-      return app.status === 'completed' || app.status === 'cancelled';
+      return app.status === 'cancelled' || (app.status === 'completed' && readAppointments.includes(app.id));
     }
   });
 
@@ -245,27 +240,34 @@ export const Appointments: React.FC<AppointmentsProps> = ({
                         backgroundColor: 
                           app.status === 'pending' ? 'rgba(245, 158, 11, 0.15)' :
                           app.status === 'confirmed' ? 'rgba(59, 130, 246, 0.15)' :
+                          app.status === 'completed' && !readAppointments.includes(app.id) ? 'rgba(139, 92, 246, 0.25)' :
                           app.status === 'completed' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
                         color:
                           app.status === 'pending' ? '#fbbf24' :
                           app.status === 'confirmed' ? '#60a5fa' :
+                          app.status === 'completed' && !readAppointments.includes(app.id) ? '#c084fc' :
                           app.status === 'completed' ? '#34d399' : '#f87171',
                         border: 
                           app.status === 'pending' ? '1px solid rgba(245, 158, 11, 0.3)' :
                           app.status === 'confirmed' ? '1px solid rgba(59, 130, 246, 0.3)' :
+                          app.status === 'completed' && !readAppointments.includes(app.id) ? '1px solid rgba(167, 139, 250, 0.4)' :
                           app.status === 'completed' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(239, 68, 68, 0.3)'
                       }}
                     >
                       {app.status === 'pending' && 'Ödeme Bekliyor'}
                       {app.status === 'confirmed' && 'Fal Sırasında'}
-                      {app.status === 'completed' && 'Tamamlandı'}
+                      {app.status === 'completed' && !readAppointments.includes(app.id) && 'Okunmadı'}
+                      {app.status === 'completed' && readAppointments.includes(app.id) && 'Tamamlandı'}
                       {app.status === 'cancelled' && 'İptal Edildi'}
                     </span>
 
                     {/* Falı Oku Button */}
                     {app.status === 'completed' && (
                       <button
-                        onClick={() => setSelectedReading(app)}
+                        onClick={() => {
+                          setSelectedReading(app);
+                          onMarkAsRead(app.id);
+                        }}
                         style={{
                           backgroundColor: '#fbbf24',
                           color: '#0d0614',
@@ -460,6 +462,401 @@ export const Appointments: React.FC<AppointmentsProps> = ({
           </div>
         </div>
       )}
+    </div>
+  );
+};
+
+// TarotCalendar component moved from Dashboard.tsx
+interface TarotCalendarProps {
+  selectedDate: string;
+  onDateSelect: (dateStr: string) => void;
+}
+
+const TarotCalendar: React.FC<TarotCalendarProps> = ({ selectedDate, onDateSelect }) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const initialDate = selectedDate ? new Date(selectedDate) : new Date();
+  const [navDate, setNavDate] = useState(new Date(initialDate.getFullYear(), initialDate.getMonth(), 1));
+
+  const monthNames = [
+    'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+    'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
+  ];
+
+  const weekdays = ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'];
+
+  const year = navDate.getFullYear();
+  const month = navDate.getMonth();
+
+  const firstDayIndex = new Date(year, month, 1).getDay();
+  const totalDays = new Date(year, month + 1, 0).getDate();
+
+  const handlePrevMonth = () => {
+    const prevMonthDate = new Date(year, month - 1, 1);
+    const limitDate = new Date(today.getFullYear(), today.getMonth(), 1);
+    if (prevMonthDate >= limitDate) {
+      setNavDate(prevMonthDate);
+    }
+  };
+
+  const handleNextMonth = () => {
+    setNavDate(new Date(year, month + 1, 1));
+  };
+
+  const handleDayClick = (dayNum: number) => {
+    const monthStr = String(month + 1).padStart(2, '0');
+    const dayStr = String(dayNum).padStart(2, '0');
+    const formatted = `${year}-${monthStr}-${dayStr}`;
+    onDateSelect(formatted);
+  };
+
+  const dayCells = [];
+  for (let i = 0; i < firstDayIndex; i++) {
+    dayCells.push(<div key={`empty-${i}`} className="calendar-day-cell empty" />);
+  }
+
+  for (let d = 1; d <= totalDays; d++) {
+    const cellDate = new Date(year, month, d);
+    const isPast = cellDate < today;
+
+    const monthStr = String(month + 1).padStart(2, '0');
+    const dayStr = String(d).padStart(2, '0');
+    const cellDateStr = `${year}-${monthStr}-${dayStr}`;
+    const isSelected = selectedDate === cellDateStr;
+
+    dayCells.push(
+      <button
+        key={`day-${d}`}
+        type="button"
+        disabled={isPast}
+        className={`calendar-day-cell ${isSelected ? 'selected' : ''}`}
+        onClick={() => handleDayClick(d)}
+      >
+        {d}
+      </button>
+    );
+  }
+
+  return (
+    <div className="calendar-container">
+      <div className="calendar-header">
+        <button type="button" className="calendar-nav-btn" onClick={handlePrevMonth} title="Önceki Ay">
+          &lt;
+        </button>
+        <span className="calendar-title">{monthNames[month]} {year}</span>
+        <button type="button" className="calendar-nav-btn" onClick={handleNextMonth} title="Sonraki Ay">
+          &gt;
+        </button>
+      </div>
+
+      <div className="calendar-weekdays">
+        {weekdays.map((wd) => (
+          <div key={wd} className="weekday-label">{wd}</div>
+        ))}
+      </div>
+
+      <div className="calendar-days-grid">
+        {dayCells}
+      </div>
+    </div>
+  );
+};
+
+// BookingModal component moved from Dashboard.tsx
+export interface BookingModalProps {
+  bookingSession: SessionOption;
+  selectedCategory: Category;
+  onClose: () => void;
+}
+
+export const BookingModal: React.FC<BookingModalProps> = ({
+  bookingSession,
+  selectedCategory,
+  onClose
+}) => {
+  const [bookingDate, setBookingDate] = useState('');
+  const [bookingTime, setBookingTime] = useState('');
+  const [partnerName, setPartnerName] = useState('');
+  const [partnerBirthday, setPartnerBirthday] = useState('');
+  const [extraQuestions, setExtraQuestions] = useState<string[]>(Array(bookingSession.extraQuestionsCount || 0).fill(''));
+  const [availableSlots, setAvailableSlots] = useState<string[]>([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [submittingBooking, setSubmittingBooking] = useState(false);
+  const [bookingError, setBookingError] = useState('');
+
+  // Fetch slots when date or category changes
+  useEffect(() => {
+    const catId = bookingSession?.category_id || selectedCategory?.id;
+    if (bookingDate && catId) {
+      fetchAvailableSlots(bookingDate, catId);
+    } else {
+      setAvailableSlots([]);
+      setBookingTime('');
+    }
+  }, [bookingDate, bookingSession, selectedCategory]);
+
+  const fetchAvailableSlots = async (date: string, categoryId: number) => {
+    try {
+      setLoadingSlots(true);
+      setBookingError('');
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:5001/api/appointments/available-slots?date=${date}&category_id=${categoryId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const slots = data.availableSlots || [];
+        setAvailableSlots(slots);
+
+        // Auto-set the slot to the mock "00:00" slot if available
+        if (slots.length > 0) {
+          setBookingTime(slots[0]);
+        } else {
+          setBookingTime('');
+        }
+      } else {
+        setAvailableSlots([]);
+        setBookingTime('');
+      }
+    } catch (e) {
+      console.error('Failed to fetch slots:', e);
+      setAvailableSlots([]);
+      setBookingTime('');
+    } finally {
+      setLoadingSlots(false);
+    }
+  };
+
+  const handleQuestionChange = (index: number, value: string) => {
+    const updated = [...extraQuestions];
+    updated[index] = value;
+    setExtraQuestions(updated);
+  };
+
+  const handleBookingSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bookingDate || !bookingTime) {
+      setBookingError('Lütfen müsait bir tarih seçin.');
+      return;
+    }
+    if (selectedCategory?.requires_partner_info && (!partnerName || !partnerBirthday)) {
+      setBookingError('Partner adı ve doğum tarihi alanları zorunludur.');
+      return;
+    }
+
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
+    try {
+      setSubmittingBooking(true);
+      setBookingError('');
+
+      // 1. Create Appointment
+      const appResponse = await fetch('http://localhost:5001/api/appointments', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          category_id: bookingSession?.category_id || selectedCategory?.id,
+          appointment_date: bookingDate,
+          appointment_time: bookingTime,
+          partner_name: selectedCategory?.requires_partner_info ? partnerName : null,
+          partner_birthday: selectedCategory?.requires_partner_info ? partnerBirthday : null,
+          extra_questions: extraQuestions.filter(q => q.trim() !== ''),
+        })
+      });
+
+      const appData = await appResponse.json();
+
+      if (!appResponse.ok) {
+        throw new Error(appData.message || 'Randevu oluşturulurken bir hata oluştu.');
+      }
+
+      // 2. Initialize Payment Session (defaulting to iyzico simulation)
+      const payResponse = await fetch('http://localhost:5001/api/payments/initialize', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          appointment_id: appData.appointment.id,
+          gateway: 'iyzico'
+        })
+      });
+
+      const payData = await payResponse.json();
+
+      if (!payResponse.ok) {
+        throw new Error(payData.message || 'Ödeme oturumu başlatılamadı.');
+      }
+
+      // Redirect user to Stripe/Iyzico or simulated payment checkout form
+      if (payData.payment_url) {
+        window.location.href = payData.payment_url;
+      } else {
+        throw new Error('Ödeme adresi alınamadı.');
+      }
+
+    } catch (e: any) {
+      setBookingError(e.message || 'Bir hata oluştu.');
+      setSubmittingBooking(false);
+    }
+  };
+
+  return (
+    <div className="booking-modal-overlay">
+      <div className="booking-modal">
+        <button className="modal-close-btn" onClick={onClose}>
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="16" height="16">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+
+        <h3 className="category-header-title" style={{ fontSize: '20px', marginBottom: '4px' }}>Randevu Oluştur</h3>
+        <p className="category-header-desc" style={{ marginBottom: '20px' }}>
+          {bookingSession.name} - <span style={{ color: '#fbbf24', fontWeight: 700 }}>₺{bookingSession.price}</span>
+        </p>
+
+        {bookingError && <div className="form-alert error" style={{ marginBottom: '15px' }}>{bookingError}</div>}
+
+        <form onSubmit={handleBookingSubmit} className="booking-form">
+          {/* Custom Date Input Calendar */}
+          <div className="form-group">
+            <label style={{ textTransform: 'uppercase', letterSpacing: '1px' }}>Tarih Seçin</label>
+            <TarotCalendar
+              selectedDate={bookingDate}
+              onDateSelect={setBookingDate}
+            />
+          </div>
+
+          {/* Time Slot Selection */}
+          {bookingDate && (
+            <div className="form-group">
+              {loadingSlots ? (
+                <span style={{ fontSize: '14px', color: '#cbd5e1', display: 'block', marginTop: '10px' }}>
+                  Tarih müsaitliği kontrol ediliyor...
+                </span>
+              ) : availableSlots.length === 0 ? (
+                <div className="form-alert error" style={{ padding: '12px', marginTop: '10px', borderRadius: '8px' }}>
+                  Seçtiğiniz tarihte bu kategori için günlük randevu limiti dolmuştur. Lütfen başka bir gün seçin.
+                </div>
+              ) : (
+                <div style={{
+                  padding: '12px',
+                  marginTop: '10px',
+                  borderRadius: '8px',
+                  backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                  border: '1px solid #10b981',
+                  color: '#34d399',
+                  fontSize: '14px',
+                  fontWeight: 500,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}>
+                  <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16" style={{ flexShrink: 0 }}>
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
+                  Seçtiğiniz tarih müsait, ödemeye geçebilirsiniz.
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Partner Information (if required) */}
+          {selectedCategory.requires_partner_info && (
+            <div className="form-row">
+              <div className="form-group">
+                <label>Partnerinizin Adı Soyadı</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  required
+                  placeholder="Adı Soyadı"
+                  value={partnerName}
+                  onChange={(e) => setPartnerName(e.target.value)}
+                />
+              </div>
+              <div className="form-group">
+                <label>Partnerinizin Doğum Tarihi</label>
+                <input
+                  type="date"
+                  className="form-input"
+                  required
+                  value={partnerBirthday}
+                  onChange={(e) => setPartnerBirthday(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Extra Questions Fields */}
+          {bookingSession.extraQuestionsCount > 0 && (
+            <div className="form-group">
+              <label>Ekstra Sorularınız ({bookingSession.extraQuestionsCount} soru hakkı)</label>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', boxSizing: 'border-box' }}>
+                {Array.from({ length: bookingSession.extraQuestionsCount }).map((_, idx) => (
+                  <textarea
+                    key={idx}
+                    className="form-input"
+                    rows={2}
+                    required
+                    placeholder={`${idx + 1}. Sorunuzu buraya yazın...`}
+                    value={extraQuestions[idx] || ''}
+                    onChange={(e) => handleQuestionChange(idx, e.target.value)}
+                    style={{ resize: 'none', width: '100%', boxSizing: 'border-box', display: 'block' }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Submit Button */}
+          <button
+            type="submit"
+            className="book-btn"
+            disabled={submittingBooking || (bookingDate !== '' && bookingTime === '')}
+            style={{
+              width: '100%',
+              padding: '12px',
+              fontSize: '14px',
+              marginTop: '10px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px'
+            }}
+          >
+            {submittingBooking ? (
+              <>
+                <span className="spinner" style={{
+                  width: '16px',
+                  height: '16px',
+                  border: '2px solid rgba(13,6,20,0.2)',
+                  borderTopColor: '#0d0614',
+                  borderRadius: '50%',
+                  animation: 'spin 0.8s linear infinite'
+                }}></span>
+                Ödeme Başlatılıyor...
+              </>
+            ) : (
+              'Ödemeyi Başlat'
+            )}
+          </button>
+        </form>
+      </div>
+      {/* Inline styles for spinner keyframes */}
+      <style>{`
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+      `}</style>
     </div>
   );
 };

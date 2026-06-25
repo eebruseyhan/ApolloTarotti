@@ -70,7 +70,7 @@ const getAvailableSlots = async (req, res) => {
       where: {
         category_id: catId,
         appointment_date: targetDate,
-        status: { in: ['confirmed', 'completed', 'pending'] }
+        status: { in: ['confirmed', 'completed'] }
       }
     });
 
@@ -175,7 +175,7 @@ const createAppointment = async (req, res) => {
       where: {
         category_id: category.id,
         appointment_date: targetDate,
-        status: { in: ['confirmed', 'completed', 'pending'] }
+        status: { in: ['confirmed', 'completed'] }
       }
     });
 

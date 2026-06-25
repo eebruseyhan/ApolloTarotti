@@ -8,6 +8,7 @@ const {
   getStats,
   createCategory,
   updateCategory,
+  deleteCategory,
   getAppointmentById,
   replyAppointment,
 } = require('../controllers/adminController');
@@ -36,5 +37,6 @@ router.get('/payments', getAllPayments);
 // Category management (Admin only)
 router.post('/categories', createCategory);
 router.put('/categories/:id', updateCategory);
+router.delete('/categories/:id', deleteCategory);
 
 module.exports = router;

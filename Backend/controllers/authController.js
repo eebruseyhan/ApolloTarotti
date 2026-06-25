@@ -289,9 +289,110 @@ const resetPassword = async (req, res) => {
   }
 };
 
+/**
+ * Delete User Account Controller
+ * DELETE /api/auth/delete-account
+ */
+const deleteAccount = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    // Delete user (Prisma cascade handles deleting related appointments and payments)
+    await prisma.users.delete({
+      where: { id: userId },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Hesabınız ve tüm ilişkili verileriniz başarıyla silindi.',
+    });
+  } catch (error) {
+    console.error('Delete Account Error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Hesap silinirken bir hata oluştu.',
+    });
+  }
+};
+
+/**
+ * Change Password Controller
+ * PUT /api/auth/change-password
+ */
+const changePassword = async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({
+      success: false,
+      message: 'Lütfen mevcut şifrenizi ve yeni şifrenizi girin.',
+    });
+  }
+
+  // Password complexity validation: at least 8 characters, 1 uppercase letter, 1 number
+  const hasUppercase = /[A-Z]/.test(newPassword);
+  const hasNumber = /[0-9]/.test(newPassword);
+  const isLongEnough = newPassword.length >= 8;
+
+  if (!isLongEnough || !hasUppercase || !hasNumber) {
+    return res.status(400).json({
+      success: false,
+      message: 'Şifreniz en az 8 karakter uzunluğunda olmalı, en az 1 büyük harf ve 1 rakam içermelidir.',
+    });
+  }
+
+  try {
+    const userId = req.user.id;
+
+    // Fetch user with password
+    const user = await prisma.users.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'Kullanıcı bulunamadı.',
+      });
+    }
+
+    // Verify current password matches database hash
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return res.status(400).json({
+        success: false,
+        message: 'Mevcut şifreniz yanlış.',
+      });
+    }
+
+    // Hash the new password
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+    // Update password in DB
+    await prisma.users.update({
+      where: { id: userId },
+      data: { password: hashedPassword },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Şifreniz başarıyla değiştirildi.',
+    });
+  } catch (error) {
+    console.error('Change Password Error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Şifre değiştirilirken sunucu hatası oluştu.',
+    });
+  }
+};
+
 module.exports = {
   register,
   login,
   forgotPassword,
   resetPassword,
+  deleteAccount,
+  changePassword,
 };

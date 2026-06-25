@@ -5,6 +5,8 @@ const {
   login,
   forgotPassword,
   resetPassword,
+  deleteAccount,
+  changePassword,
 } = require('../controllers/authController');
 const { protect } = require('../middleware/authMiddleware');
 
@@ -13,6 +15,8 @@ router.post('/register', register);
 router.post('/login', login);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
+router.delete('/delete-account', protect, deleteAccount);
+router.put('/change-password', protect, changePassword);
 
 // Protected endpoint to fetch current user profile using the JWT token
 router.get('/me', protect, (req, res) => {
