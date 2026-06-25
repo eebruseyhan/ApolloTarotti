@@ -34,50 +34,63 @@ const formatTime = (timeVal) => {
  * GET /api/appointments/available-slots
  */
 const getAvailableSlots = async (req, res) => {
-  const { date } = req.query;
+  const { date, category_id } = req.query;
 
-  if (!date) {
+  if (!date || !category_id) {
     return res.status(400).json({
       success: false,
-      message: 'Lütfen YYYY-MM-DD formatında bir date parametresi gönderin.',
+      message: 'Lütfen YYYY-MM-DD formatında date ve category_id parametrelerini gönderin.',
     });
   }
 
   try {
     const targetDate = new Date(date);
-    if (isNaN(targetDate.getTime())) {
+    const catId = parseInt(category_id, 10);
+    if (isNaN(targetDate.getTime()) || isNaN(catId)) {
       return res.status(400).json({
         success: false,
-        message: 'Geçersiz tarih formatı.',
+        message: 'Geçersiz tarih veya kategori ID formatı.',
       });
     }
 
-    // Query booked appointments for the target date
-    const bookedAppointments = await prisma.appointments.findMany({
+    // Daily Limits Definition
+    const CATEGORY_DAILY_LIMITS = {
+      21: 3, // İlişki Açılımı
+      22: 5, // Aklımdaki Kişi Konuşturma
+      23: 4, // Evrenden Mesaj (Aşk)
+      24: 4, // Evrenden Mesaj (Kariyer)
+      25: 4, // Evrenden Mesaj (Genel)
+      26: 1  // Detaylı Soru Bakımı
+    };
+
+    const limit = CATEGORY_DAILY_LIMITS[catId] || 999;
+
+    // Count existing active/confirmed bookings on this date for this category
+    const activeBookingsCount = await prisma.appointments.count({
       where: {
+        category_id: catId,
         appointment_date: targetDate,
-      },
-      select: {
-        appointment_time: true,
-      },
+        status: { in: ['confirmed', 'completed', 'pending'] }
+      }
     });
 
-    // Format booked times to HH:MM
-    const bookedSlots = bookedAppointments.map(app => formatTime(app.appointment_time));
-
-    // Filter standard daily slots to find available ones
-    const availableSlots = DAILY_SLOTS.filter(slot => !bookedSlots.includes(slot));
+    const isAvailable = activeBookingsCount < limit;
+    const availableSlots = isAvailable ? ["00:00"] : [];
 
     return res.status(200).json({
       success: true,
       date,
+      category_id: catId,
+      isAvailable,
       availableSlots,
+      limit,
+      activeBookingsCount
     });
   } catch (error) {
     console.error('Get Available Slots Error:', error);
     return res.status(500).json({
       success: false,
-      message: 'Müsait saatler listelenirken sunucu hatası oluştu.',
+      message: 'Tarih doluluk durumu kontrol edilirken sunucu hatası oluştu.',
     });
   }
 };
@@ -145,26 +158,47 @@ const createAppointment = async (req, res) => {
       });
     }
 
-    // Verify hourly slot is not already booked (Unique calendar constraint)
-    const existing = await prisma.appointments.findFirst({
+    // Verify daily category limits
+    const CATEGORY_DAILY_LIMITS = {
+      21: 3, // İlişki Açılımı
+      22: 5, // Aklımdaki Kişi Konuşturma
+      23: 4, // Evrenden Mesaj (Aşk)
+      24: 4, // Evrenden Mesaj (Kariyer)
+      25: 4, // Evrenden Mesaj (Genel)
+      26: 1  // Detaylı Soru Bakımı
+    };
+
+    const limit = CATEGORY_DAILY_LIMITS[category.id] || 999;
+    
+    // Count existing active/confirmed bookings on this date for this category
+    const activeBookingsCount = await prisma.appointments.count({
       where: {
+        category_id: category.id,
         appointment_date: targetDate,
-        appointment_time: targetTime,
-      },
+        status: { in: ['confirmed', 'completed', 'pending'] }
+      }
     });
 
-    if (existing) {
+    if (activeBookingsCount >= limit) {
       return res.status(400).json({
         success: false,
-        message: 'Seçtiğiniz tarih ve saat dilimi maalesef doludur. Lütfen başka bir slot seçin.',
+        message: `Seçtiğiniz tarihte bu kategori (${category.name}) için günlük randevu limitine (${limit} kişi) ulaşılmıştır. Lütfen başka bir gün seçin.`
       });
     }
 
     // Calculate total pricing
     let totalAmount = parseFloat(category.base_price);
-    if (questionsList.length > 0 && category.extra_question_price) {
+    if (category.tier_prices && typeof category.tier_prices === 'object' && questionsList.length > 0) {
+      const tierKey = String(questionsList.length);
+      if (category.tier_prices[tierKey] !== undefined) {
+        totalAmount = parseFloat(category.tier_prices[tierKey]);
+      } else if (category.extra_question_price) {
+        totalAmount += parseFloat(category.extra_question_price) * questionsList.length;
+      }
+    } else if (questionsList.length > 0 && category.extra_question_price) {
       totalAmount += parseFloat(category.extra_question_price) * questionsList.length;
     }
+
 
     // Create the appointment in DB (Pending status)
     const appointment = await prisma.appointments.create({
@@ -258,6 +292,7 @@ const getMyHistory = async (req, res) => {
       const formattedTime = formatTime(app.appointment_time);
       return {
         id: app.id,
+        category_id: app.category_id,
         appointment_date: app.appointment_date,
         appointment_time: formattedTime,
         status: app.status,
