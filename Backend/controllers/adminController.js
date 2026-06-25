@@ -425,6 +425,48 @@ const replyAppointment = async (req, res) => {
   }
 };
 
+/**
+ * Delete a category (Admin only)
+ * DELETE /api/admin/categories/:id
+ */
+const deleteCategory = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const existing = await prisma.categories.findUnique({
+      where: { id: parseInt(id, 10) },
+    });
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: 'Kategori bulunamadı.',
+      });
+    }
+
+    // Set category_id to null for associated appointments to prevent FK issues
+    await prisma.appointments.updateMany({
+      where: { category_id: parseInt(id, 10) },
+      data: { category_id: null },
+    });
+
+    await prisma.categories.delete({
+      where: { id: parseInt(id, 10) },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Kategori başarıyla silindi.',
+    });
+  } catch (error) {
+    console.error('Delete Category Error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Kategori silinirken sunucu hatası oluştu.',
+    });
+  }
+};
+
 module.exports = {
   getAllUsers,
   getAllAppointments,
@@ -433,6 +475,7 @@ module.exports = {
   getStats,
   createCategory,
   updateCategory,
+  deleteCategory,
   getAppointmentById,
   replyAppointment,
 };

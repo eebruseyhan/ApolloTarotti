@@ -1,15 +1,6 @@
 import React from 'react';
+import type { Category } from './Categories';
 import './Dashboard.css';
-
-interface Category {
-  id: number;
-  name: string;
-  base_price: string | number;
-  requires_partner_info: boolean;
-  extra_question_price: string | number | null;
-  max_extra_questions: number | null;
-  tier_prices: any;
-}
 
 interface User {
   id: number;
@@ -19,14 +10,13 @@ interface User {
 }
 
 interface SidebarProps {
-  currentView: 'home' | 'appointments' | 'category';
+  currentView: 'home' | 'appointments' | 'category' | 'profile' | 'admin_users' | 'admin_appointments';
   selectedCategory: Category | null;
   categories: Category[];
   user: User;
   appointmentsCount: number;
-  onViewChange: (view: 'home' | 'appointments' | 'category') => void;
-  onCategorySelect: (category: Category) => void;
-  onLogout: () => void;
+  onViewChange: (view: 'home' | 'appointments' | 'category' | 'profile' | 'admin_users' | 'admin_appointments') => void;
+  onCategorySelect: (category: Category | null) => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -37,7 +27,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   appointmentsCount,
   onViewChange,
   onCategorySelect,
-  onLogout,
 }) => {
   // Get initials for profile avatar
   const getInitials = (name: string) => {
@@ -65,30 +54,66 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Navigation Menu */}
         <nav className="sidebar-menu">
-          <button
-            className={`menu-item ${currentView === 'home' ? 'active' : ''}`}
-            onClick={() => onViewChange('home')}
-          >
-            <span className="menu-item-left">
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-              </svg>
-              Ana Sayfa
-            </span>
-          </button>
+          {user.role !== 'admin' && (
+            <>
+              <button
+                className={`menu-item ${currentView === 'home' ? 'active' : ''}`}
+                onClick={() => onViewChange('home')}
+              >
+                <span className="menu-item-left">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                  </svg>
+                  Ana Sayfa
+                </span>
+              </button>
 
-          <button
-            className={`menu-item ${currentView === 'appointments' ? 'active' : ''}`}
-            onClick={() => onViewChange('appointments')}
-          >
-            <span className="menu-item-left">
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              Randevularım
-            </span>
-            {appointmentsCount > 0 && <span className="badge">{appointmentsCount}</span>}
-          </button>
+              <button
+                className={`menu-item ${currentView === 'appointments' ? 'active' : ''}`}
+                onClick={() => onViewChange('appointments')}
+              >
+                <span className="menu-item-left">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  Randevularım
+                </span>
+                {appointmentsCount > 0 && <span className="badge">{appointmentsCount}</span>}
+              </button>
+            </>
+          )}
+
+          {/* Admin panel controls */}
+          {user.role === 'admin' && (
+            <>
+              <div className="admin-divider"></div>
+              <div className="admin-menu-title">Yönetim Paneli</div>
+              
+              <button
+                className={`menu-item ${currentView === 'admin_appointments' ? 'active' : ''}`}
+                onClick={() => onViewChange('admin_appointments')}
+              >
+                <span className="menu-item-left">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                  </svg>
+                  Bekleyen Fallar
+                </span>
+              </button>
+
+              <button
+                className={`menu-item ${currentView === 'admin_users' ? 'active' : ''}`}
+                onClick={() => onViewChange('admin_users')}
+              >
+                <span className="menu-item-left">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                  </svg>
+                  Kayıtlı Kullanıcılar
+                </span>
+              </button>
+            </>
+          )}
 
           {/* Categories Submenu */}
           <div className="menu-title">KATEGORİLER</div>
@@ -144,18 +169,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
               );
             })}
+
+          {/* Admin Kategori Ekleme Kontrolü (kategorilerin altında) */}
+          {user.role === 'admin' && (
+            <button
+              className={`menu-item ${currentView === 'category' && selectedCategory === null ? 'active' : ''}`}
+              onClick={() => {
+                onCategorySelect(null);
+                onViewChange('category');
+              }}
+              style={{ color: '#fbbf24', marginTop: '10px' }}
+            >
+              <span className="menu-item-left">
+                <svg fill="none" stroke="#fbbf24" viewBox="0 0 24 24" style={{ width: '18px', height: '18px' }}>
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                + Yeni Kategori Ekle
+              </span>
+            </button>
+          )}
         </nav>
       </div>
 
       {/* Profile and Logout Card */}
       <div 
-        className="sidebar-profile" 
-        onClick={() => {
-          if (confirm('Çıkış yapmak istediğinizden emin misiniz?')) {
-            onLogout();
-          }
-        }}
-        title="Çıkış yapmak için tıklayın"
+        className={`sidebar-profile ${currentView === 'profile' ? 'active' : ''}`}
+        onClick={() => onViewChange('profile')}
+        style={{ cursor: 'pointer' }}
+        title="Profili Görüntüle"
       >
         <div className="profile-info">
           <div className="profile-avatar">{getInitials(user.fullname)}</div>
@@ -166,7 +207,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
         <div className="profile-chevron">
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
           </svg>
         </div>
       </div>

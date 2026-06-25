@@ -225,6 +225,10 @@
   font-family: inherit;
 }
 
+.input-container .form-input {
+  padding-left: 48px;
+}
+
 .form-input::placeholder {
   color: #64748b;
 }
@@ -443,6 +447,10 @@
 .login-card.register-mode .form-input {
   padding: 10px 16px 10px 42px;
   font-size: 13px;
+}
+
+.login-card.register-mode .input-container .form-input {
+  padding-left: 42px;
 }
 
 .login-card.register-mode .input-icon-left {
