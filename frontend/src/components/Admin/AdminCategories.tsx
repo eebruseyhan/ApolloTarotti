@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import type { Category } from '../Dashboard/Categories';
 import './Admin.css';
+import { API_BASE_URL } from '../../config';
 
 interface AdminCategoriesProps {
   selectedCategory: Category | null;
@@ -68,8 +69,9 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
       setSuccess('');
 
       const url = isEditMode
-        ? `http://localhost:5001/api/admin/categories/${selectedCategory.id}`
-        : 'http://localhost:5001/api/admin/categories';
+        ? `${API_BASE_URL}/api/admin/categories/${selectedCategory.id}`
+        : `${API_BASE_URL}/api/admin/categories`;
+
 
       const method = isEditMode ? 'PUT' : 'POST';
 
@@ -124,7 +126,7 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
       setSuccess('');
       setShowConfirmModal(false);
 
-      const response = await fetch(`http://localhost:5001/api/admin/categories/${selectedCategory.id}`, {
+      const response = await fetch(`${API_BASE_URL}/api/admin/categories/${selectedCategory.id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -267,7 +269,7 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
                 onChange={(e) => setRequiresPartnerInfo(e.target.checked)}
                 disabled={loading}
               />
-              <label htmlFor="partnerInfoCheckbox" style={{ cursor: 'pointer', selectBlendedText: 'none' }}>
+              <label htmlFor="partnerInfoCheckbox" style={{ cursor: 'pointer', userSelect: 'none' }}>
                 Partner Bilgisi İstensin
               </label>
             </div>

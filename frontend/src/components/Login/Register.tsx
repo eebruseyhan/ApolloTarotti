@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import './Auth.css';
+import { API_BASE_URL } from '../../config';
 
 interface RegisterProps {
   onRegisterSuccess: (token: string, user: any) => void;
@@ -51,7 +52,7 @@ export const Register: React.FC<RegisterProps> = ({ onRegisterSuccess, onSwitchV
 
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:5001/api/auth/register', {
+      const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
