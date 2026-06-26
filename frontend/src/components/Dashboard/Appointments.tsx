@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { Category, SessionOption } from './Categories';
+import { API_BASE_URL } from '../../config';
 
 export interface Appointment {
   id: number;
@@ -601,7 +602,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       setLoadingSlots(true);
       setBookingError('');
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5001/api/appointments/available-slots?date=${date}&category_id=${categoryId}`, {
+      const response = await fetch(`${API_BASE_URL}/api/appointments/available-slots?date=${date}&category_id=${categoryId}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -655,7 +656,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       setBookingError('');
 
       // 1. Create Appointment
-      const appResponse = await fetch('http://localhost:5001/api/appointments', {
+      const appResponse = await fetch(`${API_BASE_URL}/api/appointments`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -678,7 +679,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       }
 
       // 2. Initialize Payment Session (defaulting to iyzico simulation)
-      const payResponse = await fetch('http://localhost:5001/api/payments/initialize', {
+      const payResponse = await fetch(`${API_BASE_URL}/api/payments/initialize`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

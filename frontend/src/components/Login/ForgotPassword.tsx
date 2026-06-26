@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import './Auth.css';
+import { API_BASE_URL } from '../../config';
 
 interface ForgotPasswordProps {
   onSwitchView: (view: 'login' | 'register' | 'forgot') => void;
@@ -23,7 +24,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSwitchView }) 
 
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:5001/api/auth/forgot-password', {
+      const response = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim() }),

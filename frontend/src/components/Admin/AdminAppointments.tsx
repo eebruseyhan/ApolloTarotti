@@ -3,6 +3,7 @@ import type { Category } from '../Dashboard/Categories';
 import type { Appointment } from '../Dashboard/Appointments';
 import { AdminReplyModal } from './AdminReplyModal';
 import './Admin.css';
+import { API_BASE_URL } from '../../config';
 
 interface AdminAppointmentsProps {
   categories: Category[];
@@ -31,7 +32,7 @@ export const AdminAppointments: React.FC<AdminAppointmentsProps> = ({ categories
       setLoading(true);
       setError('');
       
-      const response = await fetch(`http://localhost:5001/api/admin/appointments?status=${activeTab}`, {
+      const response = await fetch(`${API_BASE_URL}/api/admin/appointments?status=${activeTab}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Appointment } from '../Dashboard/Appointments';
 import './Admin.css';
+import { API_BASE_URL } from '../../config';
 
 interface AdminReplyModalProps {
   appointment: Appointment;
@@ -42,7 +43,7 @@ export const AdminReplyModal: React.FC<AdminReplyModalProps> = ({
       setSubmitting(true);
       setError('');
 
-      const response = await fetch(`http://localhost:5001/api/admin/appointments/${appointment.id}/reply`, {
+      const response = await fetch(`${API_BASE_URL}/api/admin/appointments/${appointment.id}/reply`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

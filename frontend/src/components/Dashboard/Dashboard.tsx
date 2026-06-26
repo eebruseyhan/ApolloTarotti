@@ -8,6 +8,7 @@ import { AdminUsers } from '../Admin/AdminUsers';
 import { AdminAppointments } from '../Admin/AdminAppointments';
 import { AdminCategories } from '../Admin/AdminCategories';
 import './Dashboard.css';
+import { API_BASE_URL } from '../../config';
 
 interface User {
   id: number;
@@ -81,7 +82,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, onLogout, initialVie
   const fetchCategories = async () => {
     try {
       setLoadingCategories(true);
-      const response = await fetch('http://localhost:5001/api/categories');
+      const response = await fetch(`${API_BASE_URL}/api/categories`);
       if (response.ok) {
         const data = await response.json();
         setCategories(data.categories || []);
@@ -99,7 +100,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, onLogout, initialVie
 
     try {
       setLoadingAppointments(true);
-      const response = await fetch('http://localhost:5001/api/appointments/my-history', {
+      const response = await fetch(`${API_BASE_URL}/api/appointments/my-history`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
